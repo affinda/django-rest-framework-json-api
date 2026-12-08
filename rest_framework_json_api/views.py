@@ -32,6 +32,10 @@ from rest_framework_json_api.utils import (
 )
 
 
+def is_forward_many_to_many(descriptor):
+    return isinstance(descriptor, ManyToManyDescriptor) and not descriptor.reverse
+
+
 class PreloadIncludesMixin:
     """
     This mixin provides a helper attributes to select or prefetch related models
@@ -125,7 +129,9 @@ class AutoPrefetchMixin:
                     else:
                         model_field = field.field
 
-                    if is_reverse_relation:
+                    # ManyToManyDescriptor subclasses ReverseManyToOneDescriptor, so a
+                    # forward many-to-many also counts as a reverse relation above.
+                    if is_reverse_relation and not is_forward_many_to_many(field):
                         level_model = model_field.model
                     else:
                         level_model = model_field.related_model
@@ -179,7 +185,7 @@ class AutoPrefetchMixin:
                         else:
                             model_field = field.field
                         
-                        if is_reverse_relation:
+                        if is_reverse_relation and not is_forward_many_to_many(field):
                             current_model = model_field.model
                         else:
                             current_model = model_field.related_model
